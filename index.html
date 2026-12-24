@@ -520,12 +520,24 @@ tr[data-zona="playoffs"] td { background: color-mix(in srgb, var(--zona-po) 6%, 
 .ranking-t { margin: 0; font-family: var(--display); font-weight: 850; font-stretch: 86%; font-size: 1rem; color: var(--oro-d); }
 .ranking-t small { margin-left: 6px; font-family: var(--texto); font-weight: 400; font-size: .8125rem; color: var(--papel-3); }
 .ranking-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.ranking-lista li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--papel) 8%, transparent); font-size: .875rem; }
+.ranking-lista li { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--papel) 8%, transparent); font-size: .875rem; }
 .ranking-lista li.yo { box-shadow: inset 0 0 0 1.5px var(--oro-c); }
 .ranking-lista .pos { font-family: var(--display); font-weight: 900; color: var(--oro-d); }
 .ranking-lista .eq { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--papel); }
 .ranking-lista .eq small { color: var(--oro-d); }
 .ranking-lista .res { color: var(--papel-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ranking-puesto { margin: 0; display: flex; align-items: baseline; gap: 6px; padding: 9px 12px; background: color-mix(in srgb, var(--oro-c) 10%, transparent); color: var(--papel); font-size: .875rem; border-left: 3px solid var(--oro-c); }
+.ranking-puesto strong { margin-right: auto; }
+.ranking-puesto b { font: 850 1.3rem var(--display); color: var(--oro-d); }
+.ranking-lista li.yo:nth-child(11) { margin-top: 8px; }
+.ranking-lista .pos { min-width: 1.3rem; font-variant-numeric: tabular-nums; }
+.ranking-privacidad { font-size: .875rem; color: var(--papel-3); }
+.ranking-privacidad summary { cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 12px 0; color: var(--papel); list-style: none; }
+.ranking-privacidad summary::-webkit-details-marker { display: none; }
+.ranking-privacidad summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--oro-d); border-bottom: 2px solid var(--oro-d); transform: rotate(-45deg); }
+.ranking-privacidad[open] summary::before { transform: rotate(45deg); }
+.ranking-privacidad p { margin: 0 0 10px; line-height: 1.5; }
+.ranking-nombre { font-size: .8125rem; color: var(--tinta-2); margin: 0; line-height: 1.4; }
 .ranking-dia .boton-google { justify-self: start; color: var(--tinta); }
 .ligas { display: grid; gap: 16px; }
 .liga-form { display: grid; gap: 10px; }
@@ -5445,7 +5457,7 @@ button, summary, .indice a, .subnav a, .caja-ver, .juego-ini, .promo-juego, .seg
     const chips = [v.fuerza !== null ? `<li class="chip-tinta">Fuerza <b>${num(v.fuerza, 1)}</b></li>` : '', v.quimica ? `<li>Química <b>+${num(v.quimica, 1)}</b></li>` : '',
       v.brillantes ? `<li class="chip-oro">${plural(v.brillantes, 'brillante', 'brillantes')}</li>` : '', v.leyendas ? `<li class="chip-leyenda">${plural(v.leyendas, 'leyenda', 'leyendas')}</li>` : '',
       eq.dt ? `<li>DT <b>${esc(dtPor[eq.dt].n)}</b></li>` : '', cap ? `<li>Capitán <b>${esc(cap.c || cap.n)}</b></li>` : ''].join('');
-    const nombre = conNombre ? `<div class="ficha-cab">${escudoPropio(40)}<label class="sr-only" for="nombre-equipo">Nombre de tu equipo</label><input class="campo" id="nombre-equipo" maxlength="24" autocomplete="off" spellcheck="false" value="${esc(E.nombre || '')}" placeholder="Chiqui FC"></div>` : '';
+    const nombre = conNombre ? `<div class="ficha-cab">${escudoPropio(40)}<label class="sr-only" for="nombre-equipo">Nombre de tu equipo</label><input class="campo" id="nombre-equipo" aria-describedby="ranking-nombre" maxlength="24" autocomplete="off" spellcheck="false" value="${esc(E.nombre || '')}" placeholder="Chiqui FC"></div><p class="ranking-nombre" id="ranking-nombre">Este nombre puede aparecer en el ranking. Evitá incluir datos personales.</p>` : '';
     return `<div class="ficha">${nombre}${barra('Ataque', 'barra--atq', v.atq)}${barra('Medio', 'barra--med', v.med)}${barra('Defensa', 'barra--def', v.def)}${chips ? `<ul class="chips">${chips}</ul>` : ''}</div>`;
   }
   function chipsModo(j) {
@@ -7197,7 +7209,7 @@ button, summary, .indice a, .subnav a, .caja-ver, .juego-ini, .promo-juego, .seg
   }
 
   // ---------- Cuenta (opcional, con Supabase): el juego en tu cuenta y el ranking del desafío del día ----------
-  let sb = null, usuario = null, aplicandoNube = false, timerNube = null, estadoDeNube = '', rankingHoy = null;
+  let sb = null, usuario = null, aplicandoNube = false, timerNube = null, estadoDeNube = '';
   const CLAVE_SYNC_T = 'chiqui-sync-t';
   const PRIVACIDAD = 'https://lachiquileague.pages.dev/privacidad';
   const RANK_ETAPA = ['Grupo', 'Octavos', 'Cuartos', 'Semifinal', 'Final', 'Campeón'];
@@ -7299,26 +7311,81 @@ button, summary, .indice a, .subnav a, .caja-ver, .juego-ini, .promo-juego, .seg
     await subirQuien(hoyAR());
   }
 
-  // Ranking del desafío del día: todos ven el nombre del equipo y el resultado, nunca el mail
-  async function traerRanking() {
-    if (!sb) return;
-    const dia = hoyAR();
-    const { data, error } = await sb.from('diarios').select('user_id, equipo, etapa, gf, gc, creado').eq('dia', dia).limit(500);
-    if (error || !Array.isArray(data)) return;
-    data.sort((a, b) => (b.etapa - a.etapa) || ((b.gf - b.gc) - (a.gf - a.gc)) || (b.gf - a.gf) || String(a.creado).localeCompare(String(b.creado)));
-    rankingHoy = { dia, filas: data };
+  const cuentaActual = () => ({ cliente: sb, persona: usuario });
+  const { rankingHabilitado, esperarRanking, traerRanking, htmlRanking } = (() => {
+  // Ranking del desafío del día. Si el ingreso pierde conexión, se sigue jugando en local.
+  const rankingHabilitado = hayLogin();
+  let rankingHoy = null;
+  let pedidoRanking = 0, timerRanking, falloRanking = false;
+  function pintarRanking() {
     const caja = $('#ranking-dia');
-    if (caja) caja.outerHTML = htmlRanking();
+    if (!caja) return;
+    const conFoco = caja.contains(document.activeElement);
+    caja.outerHTML = htmlRanking();
+    if (conFoco) ($('#ranking-dia button[data-accion="reintentar-ranking"]') || $('#ranking-dia'))?.focus({ preventScroll: true });
+  }
+  function esperarRanking() {
+    clearTimeout(timerRanking);
+    falloRanking = false;
+    timerRanking = setTimeout(() => {
+      if (!hayLogin()) return;
+      ++pedidoRanking;
+      falloRanking = true;
+      pintarRanking();
+    }, 12000);
+  }
+  async function traerRanking() {
+    if (!cuentaActual().cliente) return;
+    const dia = hoyAR(), pedido = ++pedidoRanking;
+    const cuenta = cuentaActual().persona?.id;
+    rankingHoy = null;
+    esperarRanking();
+    pintarRanking();
+    try {
+      const { data, error } = await cuentaActual().cliente.rpc('ranking_hoy');
+      if (pedido !== pedidoRanking) return;
+      if (cuenta !== cuentaActual().persona?.id || error || data?.dia !== dia || Object.keys(data).sort().join(',') !== 'dia,filas,total' || dia !== hoyAR() || !Number.isSafeInteger(data.total) ||
+          data.total < 0 || !Array.isArray(data.filas) ||
+          data.filas.length < Math.min(data.total, 10) || data.filas.length > 11 ||
+          data.filas.filter(f => f?.propio).length > (cuentaActual().persona ? 1 : 0) ||
+          data.filas.some((f, i) => !f || Object.keys(f).sort().join(',') !== 'equipo,etapa,gc,gf,propio,puesto' ||
+            typeof f.equipo !== 'string' || !f.equipo.trim() || [...f.equipo].length > 24 ||
+            /[@＠<>\u0000-\u001f\u007f]|https?:\/\/|www\./i.test(f.equipo) ||
+            f.equipo.replace(/[^0-9]/g, '').length >= 7 || typeof f.propio !== 'boolean' ||
+            !Number.isInteger(f.etapa) || f.etapa < 0 || f.etapa >= RANK_ETAPA.length ||
+            [f.gf, f.gc].some(g => !Number.isInteger(g) || g < 0 || g > 99) ||
+            !Number.isSafeInteger(f.puesto) || f.puesto > data.total ||
+            (i < 10 ? f.puesto !== i + 1 : f.puesto <= 10 || !f.propio))) {
+        falloRanking = true;
+      } else {
+        rankingHoy = { dia, cuenta, filas: data.filas, total: data.total };
+        falloRanking = false;
+      }
+    } catch {
+      if (pedido !== pedidoRanking) return;
+      falloRanking = true;
+    }
+    clearTimeout(timerRanking);
+    pintarRanking();
   }
   function htmlRanking() {
-    if (!hayLogin()) return '';
-    if (!sb || !rankingHoy || rankingHoy.dia !== hoyAR()) return '<div class="ranking-dia" id="ranking-dia"></div>';
-    const filas = rankingHoy.filas, yo = usuario ? filas.findIndex((f) => f.user_id === usuario.id) : -1;
-    const fila = (f, i) => `<li${i === yo ? ' class="yo"' : ''}><span class="pos">${i + 1}</span><span class="eq">${esc(f.equipo)}${i === yo ? ' <small>(vos)</small>' : ''}</span><span class="res">${RANK_ETAPA[f.etapa] || ''} · ${f.gf}-${f.gc}</span></li>`;
+    if (!rankingHabilitado) return '';
+    if (!hayLogin() || falloRanking) {
+      const aviso = cuentaActual().cliente ? 'No pudimos actualizar el ranking de hoy.' : 'No pudimos conectar con el ranking de hoy. Podés seguir jugando en este navegador.';
+      return `<div class="ranking-dia" id="ranking-dia" data-estado="error"><p role="status">${aviso}</p>
+        <button type="button" class="boton boton--oro" data-accion="reintentar-ranking">${cuentaActual().cliente ? 'Reintentar' : 'Recargar página'}</button></div>`;
+    }
+    if (!cuentaActual().cliente || !rankingHoy || rankingHoy.cuenta !== cuentaActual().persona?.id || rankingHoy.dia !== hoyAR()) return '<div class="ranking-dia" id="ranking-dia" data-estado="cargando" tabindex="-1"><p role="status">Cargando el ranking de hoy…</p></div>';
+    const filas = rankingHoy.filas, yo = cuentaActual().persona ? filas.findIndex((f) => f.propio === true) : -1;
+    const propio = yo < 0 ? '' : '<p class="ranking-puesto"><strong>Tu puesto</strong> <b>' + filas[yo].puesto + 'º</b> de ' + rankingHoy.total + '</p>';
+    const privacidad = '<details class="ranking-privacidad"><summary>¿Qué ven los demás?</summary><p>Los primeros diez muestran equipo y resultado. Si quedás afuera, solo vos ves tu puesto. Tu correo de Google y tu identificador de cuenta quedan fuera del ranking.</p><p>Usá un nombre de equipo sin datos personales. Si parece un correo, un teléfono o un enlace, puede aparecer como “Equipo reservado”.</p></details>';
+    const fila = (f, i) => `<li value="${f.puesto}"${i === yo ? ' class="yo"' : ''}><span class="pos">${f.puesto}</span><span class="eq">${esc(f.equipo)}${i === yo ? ' <small>(vos)</small>' : ''}</span><span class="res">${RANK_ETAPA[f.etapa] || ''} · ${f.gf}-${f.gc}</span></li>`;
     const lista = filas.length ? `<ol class="ranking-lista">${filas.slice(0, 10).map(fila).join('')}${yo >= 10 ? fila(filas[yo], yo) : ''}</ol>` : '<p>Todavía no jugó nadie hoy: podés ser el primero.</p>';
-    const pie = !usuario ? `<button type="button" class="boton boton-google boton--chico" data-accion="entrar-google">${LOGO_G}Entrá con Google para aparecer</button>` : yo < 0 ? '<p>Cuando termines el desafío de hoy, aparecés acá.</p>' : '';
-    return `<div class="ranking-dia" id="ranking-dia"><p class="ranking-t">Ranking de hoy <small>${filas.length ? plural(filas.length, 'jugó', 'jugaron') : ''}</small></p>${lista}${pie}</div>`;
+    const pie = !cuentaActual().persona ? `<button type="button" class="boton boton-google boton--chico" data-accion="entrar-google">${LOGO_G}Entrá con Google para aparecer</button>` : yo < 0 ? '<p>Cuando termines el desafío de hoy, aparecés acá.</p>' : '';
+    return `<div class="ranking-dia" id="ranking-dia" data-estado="listo" tabindex="-1"><p class="ranking-t">Ranking de hoy <small>${filas.length ? plural(rankingHoy.total, 'jugó', 'jugaron') : ''}</small></p>${propio}${lista}${privacidad}${pie}</div>`;
   }
+    return { rankingHabilitado, esperarRanking, traerRanking, htmlRanking };
+  })();
   async function subirDiario(dia) {
     if (!sb || !usuario) return;
     const h = leerJSON(CLAVE_DIARIOS, {})[dia];
@@ -7830,6 +7897,10 @@ button, summary, .indice a, .subnav a, .caja-ver, .juego-ini, .promo-juego, .seg
         return;
       }
       case 'ligas': case 'liga-descartar': case 'liga-volver': case 'liga-abrir': case 'liga-cuando': case 'liga-compartir': case 'liga-salir': case 'liga-borrar': await ligaAccion(a, b); return;
+      case 'reintentar-ranking':
+        if (sb) await traerRanking();
+        else location.reload();
+        return;
       case 'entrar-google': {
         if (!sb) return;
         b.disabled = true;
@@ -7925,6 +7996,7 @@ button, summary, .indice a, .subnav a, .caja-ver, .juego-ini, .promo-juego, .seg
     const conReto = leerHash();
     pintarJuego(false);
     if (conReto) setTimeout(() => $('#jugar')?.scrollIntoView({ block: 'start' }), 60);
+    if (rankingHabilitado) esperarRanking();
     iniciarLogin();
   }
 
